@@ -3,6 +3,7 @@ import type { ContractTransactionReceipt } from 'ethers'
 import RequireRole from '../components/RequireRole'
 import Inventory from '../components/Inventory'
 import ProductLabel from '../components/ProductLabel'
+import { BusyButton, PageHead } from '../components/ui'
 import { useWallet } from '../lib/wallet'
 import { errorMessage, generateSecret, hashSecret, writeContract } from '../lib/eth'
 import { pinataEnabled, toDataUri, uploadFile, uploadJSON, type ProductMetadata } from '../lib/ipfs'
@@ -83,9 +84,13 @@ function ManufacturerPanel() {
 
   return (
     <div className="stack">
+      <PageHead eyebrow="Manufacturer" title="Register & ship products" />
       <div className="grid2">
         <section className="card">
-          <h2>Register a product</h2>
+          <div>
+            <h2>Register a product</h2>
+            <p className="muted small">Details go to IPFS; only the CID and the scratch-off hash go on-chain.</p>
+          </div>
           {!pinataEnabled && (
             <div className="alert info">
               Offline demo mode: no Pinata key is set, so metadata is stored on-chain and file uploads are skipped. Add{' '}
@@ -97,10 +102,10 @@ function ManufacturerPanel() {
               Product name
               <input value={name} onChange={(e) => setName(e.target.value)} required placeholder="e.g. Organic Basmati Rice 5kg" />
             </label>
-            <div className="grid2">
+            <div className="form-grid">
               <label>
                 Batch number
-                <input value={batch} onChange={(e) => setBatch(e.target.value)} required placeholder="e.g. BR-2026-0412" />
+                <input className="mono-input" value={batch} onChange={(e) => setBatch(e.target.value)} required placeholder="e.g. BR-2026-0412" />
               </label>
               <label>
                 Manufacturing date
@@ -111,7 +116,7 @@ function ManufacturerPanel() {
               Description
               <textarea value={description} onChange={(e) => setDescription(e.target.value)} rows={2} />
             </label>
-            <div className="grid2">
+            <div className="form-grid">
               <label>
                 Product image
                 <input type="file" accept="image/*" disabled={!pinataEnabled} onChange={(e) => setImage(e.target.files?.[0] ?? null)} />
@@ -121,20 +126,30 @@ function ManufacturerPanel() {
                 <input type="file" accept="application/pdf" disabled={!pinataEnabled} onChange={(e) => setCertificate(e.target.files?.[0] ?? null)} />
               </label>
             </div>
-            <button disabled={Boolean(step)}>{step ?? 'Register product'}</button>
+            <BusyButton className="lg block" busy={Boolean(step)} busyText={step}>
+              Register product
+            </BusyButton>
           </form>
           {error && <div className="alert error">{error}</div>}
         </section>
 
         <section className="card">
-          <h2>Label</h2>
+          <div>
+            <h2>Label</h2>
+            <p className="muted small">Print it and attach it to the package.</p>
+          </div>
           {registered ? (
             <>
               <div className="alert success">Product #{String(registered.id)} registered on-chain.</div>
               <ProductLabel {...registered} />
             </>
           ) : (
-            <p className="muted">After registering, the QR label and scratch-off code appear here.</p>
+            <div className="placeholder">
+              <div>
+                <div className="qr-ghost" />
+                After registering, the QR label and scratch-off code appear here.
+              </div>
+            </div>
           )}
         </section>
       </div>

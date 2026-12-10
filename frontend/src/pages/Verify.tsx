@@ -1,7 +1,8 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 import Timeline from '../components/Timeline'
 import StatusBadge from '../components/StatusBadge'
+import { BusyButton, CardSkeleton, Copyable, IconAlert, IconCheck, IconX } from '../components/ui'
 import { CONTRACT_ADDRESS } from '../lib/config'
 import {
   Status,
@@ -70,6 +71,11 @@ export default function Verify() {
 
   return (
     <div className="stack narrow">
+      <div className="page-head">
+        <span className="eyebrow">Public verification</span>
+        <h1>Verify a product</h1>
+      </div>
+
       <form
         className="card inline-form"
         onSubmit={(e) => {
@@ -79,38 +85,48 @@ export default function Verify() {
       >
         <label>
           Product ID
-          <input value={input} onChange={(e) => setInput(e.target.value)} placeholder="e.g. 1" inputMode="numeric" required />
+          <input className="mono-input" value={input} onChange={(e) => setInput(e.target.value)} placeholder="e.g. 1" inputMode="numeric" required />
         </label>
-        <button>Verify</button>
+        <BusyButton busy={loading} busyText="Checking…">
+          Verify
+        </BusyButton>
       </form>
 
-      {loading && <p className="muted center">Checking the ledger…</p>}
+      {loading && (
+        <>
+          <div className="skeleton block" style={{ height: 96, borderRadius: 16 }} />
+          <CardSkeleton lines={4} />
+        </>
+      )}
       {error && <div className="alert error">{error}</div>}
 
       {result?.kind === 'not-found' && (
-        <div className="verdict bad">
-          <div className="verdict-icon">✕</div>
-          <div>
-            <h2>Not a registered product</h2>
-            <p>No product with ID “{idParam}” exists on the Shipart ledger. This item is likely counterfeit.</p>
-          </div>
-        </div>
+        <Verdict tone="bad" label="Invalid" title="Not a registered product">
+          No product with ID “{idParam}” exists on the Shipart ledger. This item is likely counterfeit.
+        </Verdict>
       )}
 
       {result?.kind === 'wrong-contract' && (
-        <div className="verdict bad">
-          <div className="verdict-icon">✕</div>
-          <div>
-            <h2>Unrecognised QR code</h2>
-            <p>
-              This code points to contract {shortAddr(result.contract)}, not the official Shipart registry. Treat the
-              item as counterfeit.
-            </p>
-          </div>
-        </div>
+        <Verdict tone="bad" label="Invalid" title="Unrecognised QR code">
+          This code points to contract {shortAddr(result.contract)}, not the official Shipart registry. Treat the item as
+          counterfeit.
+        </Verdict>
       )}
 
       {result?.kind === 'found' && <ProductResult {...result} />}
+    </div>
+  )
+}
+
+function Verdict({ tone, label, title, children }: { tone: 'good' | 'warn' | 'bad'; label: string; title: string; children: ReactNode }) {
+  return (
+    <div className={`verdict ${tone}`} role="status">
+      <div className="verdict-icon">{tone === 'good' ? <IconCheck /> : tone === 'warn' ? <IconAlert /> : <IconX />}</div>
+      <div>
+        <div className="verdict-label">{label}</div>
+        <h2>{title}</h2>
+        <p>{children}</p>
+      </div>
     </div>
   )
 }
@@ -120,27 +136,17 @@ function ProductResult({ product, history, meta }: { product: Product; history: 
   return (
     <>
       {sold ? (
-        <div className="verdict warn">
-          <div className="verdict-icon">!</div>
-          <div>
-            <h2>Genuine product — already sold</h2>
-            <p>
-              This item was sold to a customer on {formatTime(product.soldAt)}. If you bought it just now, it is yours.
-              If it is still on a shelf or offered as new, the QR code has been copied — it is counterfeit.
-            </p>
-          </div>
-        </div>
+        <Verdict tone="warn" label="Authentic · already sold" title="Genuine product — already sold">
+          This item was sold to a customer on {formatTime(product.soldAt)}. If you bought it just now, it is yours. If it
+          is still on a shelf or offered as new, the QR code has been copied — it is counterfeit.
+        </Verdict>
       ) : (
-        <div className="verdict good">
-          <div className="verdict-icon">✓</div>
-          <div>
-            <h2>Genuine product</h2>
-            <p>Registered by the manufacturer and currently in the supply chain.</p>
-          </div>
-        </div>
+        <Verdict tone="good" label="Verified · authentic" title="Genuine product">
+          Registered by the manufacturer and currently in the supply chain.
+        </Verdict>
       )}
 
-      <section className="card">
+      <section className="card fade-in">
         <div className="product">
           {meta?.image && <img src={gatewayUrl(meta.image)} alt={meta.name} className="product-img" />}
           <div className="stack-sm">
@@ -151,13 +157,15 @@ function ProductResult({ product, history, meta }: { product: Product; history: 
             {meta ? (
               <dl className="facts">
                 <dt>Product ID</dt>
-                <dd>#{String(product.id)}</dd>
+                <dd className="mono">#{String(product.id)}</dd>
                 <dt>Batch</dt>
-                <dd>{meta.batch}</dd>
+                <dd className="mono">{meta.batch}</dd>
                 <dt>Manufactured</dt>
                 <dd>{meta.mfgDate}</dd>
                 <dt>Manufacturer</dt>
-                <dd title={product.manufacturer}>{shortAddr(product.manufacturer)}</dd>
+                <dd>
+                  <Copyable value={product.manufacturer} />
+                </dd>
                 {meta.description && (
                   <>
                     <dt>Description</dt>
@@ -169,21 +177,35 @@ function ProductResult({ product, history, meta }: { product: Product; history: 
                     <dt>Certificate</dt>
                     <dd>
                       <a href={gatewayUrl(meta.certificate)} target="_blank" rel="noreferrer">
-                        View PDF
+                        View PDF ↗
                       </a>
+                    </dd>
+                  </>
+                )}
+                {!product.metadataCID.startsWith('data:') && (
+                  <>
+                    <dt>IPFS CID</dt>
+                    <dd>
+                      <Copyable value={product.metadataCID} head={8} tail={6} />
                     </dd>
                   </>
                 )}
               </dl>
             ) : (
-              <p className="muted">Product details could not be loaded from IPFS (CID {product.metadataCID.slice(0, 20)}…).</p>
+              <div className="alert info">
+                Product details could not be loaded from IPFS.
+                <Copyable value={product.metadataCID} head={8} tail={6} />
+              </div>
             )}
           </div>
         </div>
       </section>
 
-      <section className="card">
-        <h3>Journey</h3>
+      <section className="card fade-in">
+        <div className="card-head">
+          <h3>Journey</h3>
+          <span className="count">{history.length} steps</span>
+        </div>
         <Timeline history={history} />
       </section>
 
@@ -196,23 +218,45 @@ function ProductResult({ product, history, meta }: { product: Product; history: 
 function SecretCheck({ id }: { id: bigint }) {
   const [code, setCode] = useState('')
   const [answer, setAnswer] = useState<boolean | null>(null)
+  const [checking, setChecking] = useState(false)
 
   return (
-    <section className="card">
-      <h3>Check your scratch-off code</h3>
-      <p className="muted small">Bought this item? The code inside the package proves it is the original. Checking is free and records nothing.</p>
+    <section className="card fade-in">
+      <div>
+        <h3>Check your scratch-off code</h3>
+        <p className="muted small">
+          Bought this item? The code inside the package proves it is the original. Checking is free and records nothing.
+        </p>
+      </div>
       <form
         className="inline-form"
         onSubmit={async (e) => {
           e.preventDefault()
-          setAnswer(await readContract.checkSecret(id, normalizeSecret(code)))
+          setChecking(true)
+          try {
+            setAnswer(await readContract.checkSecret(id, normalizeSecret(code)))
+          } finally {
+            setChecking(false)
+          }
         }}
       >
         <label>
           Code
-          <input value={code} onChange={(e) => { setCode(e.target.value); setAnswer(null) }} placeholder="XXXX-XXXX-XXXX-XXXX" required />
+          <input
+            className="mono-input"
+            value={code}
+            onChange={(e) => {
+              setCode(e.target.value)
+              setAnswer(null)
+            }}
+            placeholder="XXXX-XXXX-XXXX-XXXX"
+            autoComplete="off"
+            required
+          />
         </label>
-        <button className="secondary">Check</button>
+        <BusyButton className="secondary" busy={checking} busyText="Checking…">
+          Check
+        </BusyButton>
       </form>
       {answer === true && <div className="alert success">The code matches this product.</div>}
       {answer === false && <div className="alert error">The code does not match. This package may be counterfeit.</div>}

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 import { Html5QrcodeScanner, Html5QrcodeScanType } from 'html5-qrcode'
 
 const SCANNER_ID = 'qr-reader'
@@ -58,17 +58,23 @@ export default function Scan() {
 
   return (
     <div className="stack narrow">
-      <section className="card">
-        <h2>Scan a product</h2>
+      <div className="page-head">
+        <span className="eyebrow">Public verification</span>
+        <h1>Scan a product</h1>
         <p className="muted">Point your camera at the QR code on the package, or upload a photo of it.</p>
-        {!secure && (
-          <div className="alert info">
-            Camera access needs HTTPS. Open this site over https:// (see README), or use “Scan an Image File”.
-          </div>
-        )}
+      </div>
+      {!secure && (
+        <div className="alert info">
+          Camera access needs HTTPS. Open this site over https:// (see README), or use “Scan an Image File”.
+        </div>
+      )}
+      <div className="viewfinder">
         <div id={SCANNER_ID} className="scanner" />
-        {error && <div className="alert error">{error}</div>}
-      </section>
+      </div>
+      {error && <div className="alert error">{error}</div>}
+      <Link to="/verify" className="button secondary block lg">
+        Enter product ID instead
+      </Link>
     </div>
   )
 }

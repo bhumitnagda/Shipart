@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom'
 import { useWallet } from '../lib/wallet'
 import { Status, errorMessage, getRoleHolders, normalizeSecret, shortAddr, writeContract, type RoleName } from '../lib/eth'
 import StatusBadge from './StatusBadge'
+import { BusyButton, Skeleton } from './ui'
 import { useProducts, type ProductRow } from './useProducts'
 
 interface Props {
@@ -30,17 +31,25 @@ export default function Inventory({ nextRole, canSell, reloadKey }: Props) {
 
   return (
     <section className="card">
-      <div className="row between">
-        <h2>My inventory</h2>
-        <button className="secondary" onClick={reload} disabled={loading}>
+      <div className="card-head">
+        <div>
+          <h2>
+            My inventory {!loading && <span className="count">{products.length}</span>}
+          </h2>
+          <p className="muted small">Products currently in this wallet’s custody.</p>
+        </div>
+        <BusyButton className="secondary" onClick={reload} busy={loading}>
           Refresh
-        </button>
+        </BusyButton>
       </div>
       {error && <div className="alert error">{error}</div>}
       {loading ? (
-        <p className="muted">Loading…</p>
+        <div className="list" aria-busy="true">
+          <Skeleton variant="block" />
+          <Skeleton variant="block" />
+        </div>
       ) : products.length === 0 ? (
-        <p className="muted">No products in your custody.</p>
+        <div className="empty">No products in your custody right now.</div>
       ) : (
         <div className="list">
           {products.map((p) => (
@@ -97,11 +106,14 @@ function InventoryRow({
   return (
     <div className="item">
       <div className="item-head">
-        <div>
+        <div className="stack-sm" style={{ gap: 2 }}>
           <Link to={`/verify?id=${product.id}`} className="item-title">
-            #{String(product.id)} · {product.meta?.name ?? 'Unnamed product'}
+            <span className="item-id">#{String(product.id)}</span>
+            {product.meta?.name ?? 'Unnamed product'}
           </Link>
-          <div className="muted small">Batch {product.meta?.batch ?? '—'}</div>
+          <div className="faint small">
+            Batch <span className="mono">{product.meta?.batch ?? '—'}</span>
+          </div>
         </div>
         <StatusBadge status={product.status} />
       </div>
@@ -116,7 +128,7 @@ function InventoryRow({
         >
           <label>
             Send to {nextRole?.toLowerCase()}
-            <input list={`holders-${product.id}`} value={to} onChange={(e) => setTo(e.target.value)} placeholder="0x…" required />
+            <input className="mono-input" list={`holders-${product.id}`} value={to} onChange={(e) => setTo(e.target.value)} placeholder="0x…" required />
             <datalist id={`holders-${product.id}`}>
               {holders.map((h) => (
                 <option key={h} value={h} />
@@ -127,7 +139,9 @@ function InventoryRow({
             Note / location
             <input value={note} onChange={(e) => setNote(e.target.value)} placeholder="e.g. Mumbai warehouse" />
           </label>
-          <button disabled={busy}>{busy ? 'Sending…' : 'Transfer custody'}</button>
+          <BusyButton busy={busy} busyText="Confirming…">
+            Transfer custody
+          </BusyButton>
         </form>
       )}
 
@@ -141,9 +155,11 @@ function InventoryRow({
         >
           <label>
             Scratch-off code from the package
-            <input value={secret} onChange={(e) => setSecret(e.target.value)} placeholder="XXXX-XXXX-XXXX-XXXX" required />
+            <input className="mono-input" value={secret} onChange={(e) => setSecret(e.target.value)} placeholder="XXXX-XXXX-XXXX-XXXX" autoComplete="off" required />
           </label>
-          <button disabled={busy}>{busy ? 'Confirming…' : 'Sell to customer'}</button>
+          <BusyButton busy={busy} busyText="Confirming…">
+            Sell to customer
+          </BusyButton>
         </form>
       )}
 
