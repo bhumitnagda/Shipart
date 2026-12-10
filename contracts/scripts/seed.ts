@@ -15,11 +15,26 @@ async function main() {
   await (await sc.grantRole(await sc.DISTRIBUTOR_ROLE(), distributor.address)).wait();
   await (await sc.grantRole(await sc.RETAILER_ROLE(), retailer.address)).wait();
 
-  // Placeholder CIDs; real ones come from Pinata uploads in the app.
+  // Demo metadata is stored as on-chain data URIs (the app's offline mode), so the
+  // seeded products display without a Pinata account. Real products use IPFS CIDs.
+  const dataUri = (meta: object) =>
+    "data:application/json;base64," + Buffer.from(JSON.stringify(meta)).toString("base64");
   const demo = [
-    { cid: "bafkreidemoproductoneplaceholdercid000000000000000000000001", secret: "DEMO-SECRET-0001", stage: 0 },
-    { cid: "bafkreidemoproducttwoplaceholdercid000000000000000000000002", secret: "DEMO-SECRET-0002", stage: 2 },
-    { cid: "bafkreidemoproductthreeplaceholdercid0000000000000000000003", secret: "DEMO-SECRET-0003", stage: 3 },
+    {
+      cid: dataUri({ name: "Organic Basmati Rice 5kg", batch: "BR-2026-0412", mfgDate: "2026-11-02", description: "Aged long-grain rice." }),
+      secret: "DEMO-SECRET-0001",
+      stage: 0,
+    },
+    {
+      cid: dataUri({ name: "Ayurvedic Herbal Tea 250g", batch: "HT-2026-0077", mfgDate: "2026-10-18", description: "Tulsi and ginger blend." }),
+      secret: "DEMO-SECRET-0002",
+      stage: 2,
+    },
+    {
+      cid: dataUri({ name: "Leather Wallet – Tan", batch: "LW-2026-0150", mfgDate: "2026-09-30", description: "Handmade full-grain leather." }),
+      secret: "DEMO-SECRET-0003",
+      stage: 3,
+    },
   ];
   const m = sc.connect(manufacturer);
   const d = sc.connect(distributor);
