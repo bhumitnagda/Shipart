@@ -1,0 +1,13 @@
+node_modules/
+.env
+.env.local
+
+# Hardhat
+contracts/cache/
+contracts/artifacts/
+contracts/typechain-types/
+contracts/coverage/
+contracts/coverage.json
+
+# Frontend
+frontend/dist/
