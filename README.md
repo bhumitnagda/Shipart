@@ -39,6 +39,19 @@ npm run dev
 ```
 
 Run the contract tests with `cd contracts && npm test` (14 tests).
+
+### Watching the blockchain in the terminal
+
+```bash
+cd contracts
+npm run explorer             # every block: hash, parentHash link check, decoded transactions
+LAST=5 npm run explorer      # only the last 5 blocks
+WATCH=1 npm run explorer     # keep running and print each new block as you use the app
+```
+
+For each block the explorer checks that `parentHash` equals the previous block's hash, recomputes
+`keccak256(RLP(header))` to prove the hash covers the block's contents, and decodes the
+SupplyChain function call and events (e.g. `transferCustody(3, Retailer, "City store")`).
 If the Solidity compiler download is blocked on your network, prefix the contract commands with
 `USE_SOLCJS=1` to compile with the bundled `solc` npm package instead.
 

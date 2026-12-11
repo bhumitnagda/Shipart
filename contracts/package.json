@@ -7,7 +7,8 @@
     "compile": "hardhat compile",
     "node": "hardhat node --hostname 0.0.0.0",
     "deploy": "hardhat run scripts/deploy.ts --network localhost",
-    "seed": "hardhat run scripts/seed.ts --network localhost"
+    "seed": "hardhat run scripts/seed.ts --network localhost",
+    "explorer": "hardhat run scripts/explorer.ts --network localhost"
   },
   "keywords": [],
   "author": "",
